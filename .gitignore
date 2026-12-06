@@ -14,8 +14,7 @@ build/
 # Logs
 *.log
 
-# Local Git repositories
+# Git
 **/.git/
-
 
 .sf/
