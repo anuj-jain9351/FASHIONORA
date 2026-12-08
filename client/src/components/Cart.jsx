@@ -1,23 +1,125 @@
 
-import { useSelector, useDispatch } from "react-redux";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  removeFromCart,
-  increaseQuantity,
-  decreaseQuantity,
-  clearCart,
-} from "../redux/cartSlice";
+import API from "../api/axios";
 
 export default function Cart() {
-  const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const cartItems = useSelector((state) => state.cart.items);
+  const [cartItems, setCartItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const getHeaders = () => ({
+    headers: {
+      Authorization: `Bearer ${localStorage.getItem("token")}`,
+    },
+  });
+
+  const fetchCart = async () => {
+    try {
+      const response = await API.get("/cart", getHeaders());
+
+      const items =
+        response.data.cart?.items ||
+        response.data.items ||
+        [];
+
+      const formattedItems = items.map((item) => {
+        const product = item.product || item.productId || {};
+
+        return {
+          id: item._id,
+          productId: product._id || product,
+          name: product.name || item.name || "Product",
+          price: product.price || item.price || 0,
+          image:
+            product.images?.[0] ||
+            product.image ||
+            item.image ||
+            "",
+          quantity: item.quantity,
+          size: item.size || "",
+        };
+      });
+
+      setCartItems(formattedItems);
+    } catch (error) {
+      console.error("Cart fetch error:", error);
+      alert(
+        error.response?.data?.message || "Unable to load cart"
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      navigate("/login");
+      return;
+    }
+
+    fetchCart();
+  }, []);
+
+  const updateQuantity = async (item, newQuantity) => {
+    if (newQuantity < 1) return;
+
+    try {
+      await API.put(
+        `/cart/update/${item.id}`,
+        { quantity: newQuantity },
+        getHeaders()
+      );
+
+      await fetchCart();
+    } catch (error) {
+      alert(
+        error.response?.data?.message || "Quantity update failed"
+      );
+    }
+  };
+
+  const removeItem = async (itemId) => {
+    try {
+      await API.delete(
+        `/cart/remove/${itemId}`,
+        getHeaders()
+      );
+
+      await fetchCart();
+    } catch (error) {
+      alert(
+        error.response?.data?.message || "Could not remove product"
+      );
+    }
+  };
+
+  const handleClearCart = async () => {
+    try {
+      await API.delete("/cart/clear", getHeaders());
+      setCartItems([]);
+    } catch (error) {
+      alert(
+        error.response?.data?.message || "Could not clear cart"
+      );
+    }
+  };
 
   const totalPrice = cartItems.reduce(
     (total, item) => total + item.price * item.quantity,
     0
   );
+
+  if (loading) {
+    return (
+      <p className="text-center py-20">
+        Loading your cart...
+      </p>
+    );
+  }
 
   if (cartItems.length === 0) {
     return (
@@ -26,6 +128,12 @@ export default function Cart() {
         <p className="text-gray-500 mt-3">
           Add some products to your cart.
         </p>
+        <button
+          onClick={() => navigate("/")}
+          className="bg-black text-white px-6 py-3 rounded-full mt-6"
+        >
+          Continue Shopping
+        </button>
       </section>
     );
   }
@@ -48,13 +156,27 @@ export default function Cart() {
               />
 
               <div className="flex-1">
-                <h2 className="font-semibold text-lg">{item.name}</h2>
-                <p className="font-bold mt-2">₹{item.price}</p>
+                <h2 className="font-semibold text-lg">
+                  {item.name}
+                </h2>
+
+                <p className="font-bold mt-2">
+                  ₹{item.price}
+                </p>
+
+                {item.size && (
+                  <p className="text-gray-500 text-sm mt-1">
+                    Size: {item.size}
+                  </p>
+                )}
 
                 <div className="flex items-center gap-4 mt-4">
                   <button
-                    onClick={() => dispatch(decreaseQuantity(item.id))}
-                    className="border px-3 py-1 rounded"
+                    onClick={() =>
+                      updateQuantity(item, item.quantity - 1)
+                    }
+                    disabled={item.quantity <= 1}
+                    className="border px-3 py-1 rounded disabled:opacity-40"
                   >
                     -
                   </button>
@@ -62,7 +184,9 @@ export default function Cart() {
                   <span>{item.quantity}</span>
 
                   <button
-                    onClick={() => dispatch(increaseQuantity(item.id))}
+                    onClick={() =>
+                      updateQuantity(item, item.quantity + 1)
+                    }
                     className="border px-3 py-1 rounded"
                   >
                     +
@@ -70,7 +194,7 @@ export default function Cart() {
                 </div>
 
                 <button
-                  onClick={() => dispatch(removeFromCart(item.id))}
+                  onClick={() => removeItem(item.id)}
                   className="text-red-600 text-sm mt-4"
                 >
                   Remove
@@ -85,7 +209,9 @@ export default function Cart() {
         </div>
 
         <div className="bg-gray-50 rounded-xl p-6 h-fit">
-          <h2 className="text-xl font-bold mb-5">Order Summary</h2>
+          <h2 className="text-xl font-bold mb-5">
+            Order Summary
+          </h2>
 
           <div className="flex justify-between mb-4">
             <span>Subtotal</span>
@@ -102,12 +228,15 @@ export default function Cart() {
             <span>₹{totalPrice}</span>
           </div>
 
-          <button  onClick={() => navigate("/checkout")}  className="w-full bg-black text-white py-3 rounded-full mt-6">
+          <button
+            onClick={() => navigate("/checkout")}
+            className="w-full bg-black text-white py-3 rounded-full mt-6"
+          >
             Checkout
           </button>
 
           <button
-            onClick={() => dispatch(clearCart())}
+            onClick={handleClearCart}
             className="w-full text-red-600 mt-4"
           >
             Clear Cart

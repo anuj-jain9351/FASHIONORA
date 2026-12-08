@@ -17,17 +17,33 @@ export default function Contact() {
     });
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    alert("Thank you! Your message has been received.");
+const handleSubmit = (e) => {
+  e.preventDefault();
 
-    setFormData({
-      name: "",
-      email: "",
-      subject: "",
-      message: "",
-    });
-  };
+  const phoneNumber = "9351290213"; 
+
+  const message = `
+New Contact Form Message - FASHIONORA
+
+Name: ${formData.name}
+Email: ${formData.email}
+Subject: ${formData.subject}
+
+Message:
+${formData.message}
+  `;
+
+  const whatsappURL = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+
+  window.open(whatsappURL, "_blank");
+
+  setFormData({
+    name: "",
+    email: "",
+    subject: "",
+    message: "",
+  });
+};
 
   return (
     <section className="max-w-7xl mx-auto px-5 py-16">

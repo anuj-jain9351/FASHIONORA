@@ -1,11 +1,45 @@
-
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
+import API from "../api/axios";
 
 export default function Register() {
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+const navigate = useNavigate();
+
+const [name, setName] = useState("");
+const [email, setEmail] = useState("");
+const [password, setPassword] = useState("");
+const [confirmPassword, setConfirmPassword] = useState("");
+const [loading, setLoading] = useState(false);
+
+const handleRegister = async (e) => {
+  e.preventDefault();
+
+  if (password !== confirmPassword) {
+    alert("Passwords do not match");
+    return;
+  }
+
+  try {
+    setLoading(true);
+
+    const response = await API.post("/auth/register", {
+      name,
+      email,
+      password,
+    });
+
+    localStorage.setItem("token", response.data.token);
+    localStorage.setItem("user", JSON.stringify(response.data.user));
+
+    alert("Account created successfully!");
+    navigate("/");
+  } catch (error) {
+    alert(error.response?.data?.message || "Registration failed");
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <section className="min-h-[80vh] flex items-center justify-center px-5 py-12 bg-gray-50">
@@ -22,11 +56,13 @@ export default function Register() {
           </p>
         </div>
 
-        <form onSubmit={(e) => e.preventDefault()}>
+        <form onSubmit={handleRegister}>
 
           <div className="mb-4">
             <label className="block font-medium mb-2">Full Name</label>
             <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
               type="text"
               placeholder="Enter your name"
               required
@@ -38,6 +74,8 @@ export default function Register() {
             <label className="block font-medium mb-2">Email Address</label>
             <input
               type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
               required
               className="w-full border rounded-lg px-4 py-3 outline-none focus:border-purple-600"
@@ -48,18 +86,14 @@ export default function Register() {
             <label className="block font-medium mb-2">Password</label>
             <div className="relative">
               <input
-                type={showPassword ? "text" : "password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+                type="password"
                 placeholder="Create password"
                 required
                 className="w-full border rounded-lg px-4 py-3 pr-12 outline-none focus:border-purple-600"
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-3.5 text-gray-500"
-              >
-                {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-              </button>
+
             </div>
           </div>
 
@@ -67,7 +101,9 @@ export default function Register() {
             <label className="block font-medium mb-2">Confirm Password</label>
             <div className="relative">
               <input
-                type={showConfirmPassword ? "text" : "password"}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+                type="password"
                 placeholder="Confirm password"
                 required
                 className="w-full border rounded-lg px-4 py-3 pr-12 outline-none focus:border-purple-600"
@@ -77,17 +113,20 @@ export default function Register() {
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 className="absolute right-4 top-3.5 text-gray-500"
               >
-                {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                
               </button>
             </div>
           </div>
 
           <button
-            type="submit"
-            className="w-full bg-black text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition"
-          >
-            Create Account
-          </button>
+  type="submit"
+  disabled={loading}
+  className="w-full bg-black text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition"
+>
+  {loading ? "Creating Account..." : "Create Account"}
+</button>
+
+
 
         </form>
 

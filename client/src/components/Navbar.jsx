@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Search,
   ShoppingBag,
@@ -10,17 +10,57 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
+import API from "../api/axios";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [cartCount, setCartCount] = useState(0);
 
-  const cartItems = useSelector((state) => state.cart.items);
   const wishlistItems = useSelector((state) => state.wishlist.items);
 
-  const cartCount = cartItems.reduce(
-    (total, item) => total + item.quantity,
-    0
-  );
+  const fetchCartCount = useCallback(async () => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      setCartCount(0);
+      return;
+    }
+
+    try {
+      const response = await API.get("/cart", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const cartItems =
+        response.data.cart?.items ||
+        response.data.items ||
+        [];
+
+      const count = cartItems.reduce(
+        (total, item) => total + (item.quantity || 0),
+        0
+      );
+
+      setCartCount(count);
+    } catch (error) {
+      console.error("Navbar cart error:", error);
+      setCartCount(0);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchCartCount();
+
+    window.addEventListener("cartUpdated", fetchCartCount);
+    window.addEventListener("storage", fetchCartCount);
+
+    return () => {
+      window.removeEventListener("cartUpdated", fetchCartCount);
+      window.removeEventListener("storage", fetchCartCount);
+    };
+  }, [fetchCartCount]);
 
   const navLinks = [
     { name: "Home", path: "/" },
@@ -34,12 +74,10 @@ export default function Navbar() {
     <header className="w-full bg-white border-b border-gray-100 relative z-50">
       <div className="max-w-7xl mx-auto px-5 py-4 flex items-center justify-between">
 
-        {/* Logo */}
         <Link to="/" className="text-2xl md:text-3xl font-black tracking-tight">
           FASHION<span className="text-purple-600">ORA.</span>
         </Link>
 
-        {/* Desktop Navigation */}
         <nav className="hidden md:flex items-center gap-6 lg:gap-8 font-medium text-sm">
           {navLinks.map((link) => (
             <Link
@@ -52,7 +90,6 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Actions */}
         <div className="flex items-center gap-3 sm:gap-5">
 
           <Link to="/search">
@@ -87,7 +124,6 @@ export default function Navbar() {
             Login
           </Link>
 
-          {/* Mobile Menu Button */}
           <button
             onClick={() => setMenuOpen(!menuOpen)}
             className="md:hidden"
@@ -99,7 +135,6 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Navigation */}
       {menuOpen && (
         <nav className="md:hidden absolute top-full left-0 w-full bg-white shadow-lg border-t border-gray-100 py-4 px-5">
           <div className="flex flex-col gap-5 font-medium">
