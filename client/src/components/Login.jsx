@@ -25,7 +25,15 @@ const handleLogin = async (e) => {
     localStorage.setItem("user", JSON.stringify(response.data.user));
 
     alert("Login successful!");
-    navigate("/");
+    if (response.data.user.role === "admin") {
+  navigate("/admin");
+} else {
+  if (response.data.user.role === "admin") {
+  navigate("/admin");
+} else {
+  navigate("/");
+}
+}
   } catch (error) {
     alert(error.response?.data?.message || "Login failed");
   } finally {

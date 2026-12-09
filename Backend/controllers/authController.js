@@ -4,9 +4,9 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 
 // Generate JWT Token
-const generateToken = (userId) => {
+const generateToken = (userId, role) => {
   return jwt.sign(
-    { id: userId },
+    { id: userId, role },
     process.env.JWT_SECRET,
     { expiresIn: "7d" }
   );
@@ -39,13 +39,15 @@ export const registerUser = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // Public registration always creates a normal user
     const user = await User.create({
       name,
       email,
       password: hashedPassword,
+      role: "user",
     });
 
-    const token = generateToken(user._id);
+    const token = generateToken(user._id, user.role);
 
     res.status(201).json({
       message: "Registration successful",
@@ -94,7 +96,7 @@ export const loginUser = async (req, res) => {
       });
     }
 
-    const token = generateToken(user._id);
+    const token = generateToken(user._id, user.role);
 
     res.status(200).json({
       message: "Login successful",

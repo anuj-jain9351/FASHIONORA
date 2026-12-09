@@ -1,15 +1,31 @@
 
 import express from "express";
 
-import { placeOrder ,  getMyOrders } from "../controllers/orderController.js";
-import { protect } from "../middleware/authMiddleware.js";
+import {
+  placeOrder,
+  getMyOrders,
+  getAllOrders,
+  updateOrderStatus,
+} from "../controllers/orderController.js";
+
+import {
+  protect,
+  adminOnly,
+} from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-// Protected Order Routes
+// Customer Routes
 router.post("/", protect, placeOrder);
-
-// Get Logged-in User Orders
 router.get("/my-orders", protect, getMyOrders);
+
+// Admin Routes
+router.get("/admin/all", protect, adminOnly, getAllOrders);
+router.put(
+  "/admin/:id/status",
+  protect,
+  adminOnly,
+  updateOrderStatus
+);
 
 export default router;

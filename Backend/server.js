@@ -7,6 +7,7 @@ import authRoutes from "./routes/authRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
 
 dotenv.config();
 
@@ -24,6 +25,7 @@ app.use("/api/cart", cartRoutes);
 //  Order Routes
 app.use("/api/orders", orderRoutes);
 
+app.use("/api/admin", adminRoutes);
 // Test API
 app.get("/", (req, res) => {
   res.send("FASHIONORA Backend API is running!");
