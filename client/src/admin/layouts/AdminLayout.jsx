@@ -10,8 +10,8 @@ const AdminLayout = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <Sidebar
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
+ isOpen={sidebarOpen}
+  setIsOpen={setSidebarOpen}
       />
 
       <div className="min-h-screen lg:ml-64">
